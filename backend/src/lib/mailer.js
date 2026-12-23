@@ -8,7 +8,6 @@ async function getTransporter() {
     return cachedTransporter;
   }
 
-  // Production / real SMTP if configured in .env
   if (process.env.SMTP_HOST) {
     const port = Number(process.env.SMTP_PORT) || 587;
     cachedTransporter = nodemailer.createTransport({
@@ -23,7 +22,6 @@ async function getTransporter() {
     return cachedTransporter;
   }
 
-  // Local dev: auto-create free Ethereal test mailbox
   const testAccount = await nodemailer.createTestAccount();
   console.log("Using Ethereal test email account:", testAccount.user);
 
@@ -40,21 +38,56 @@ async function getTransporter() {
   return cachedTransporter;
 }
 
-// Generic email sender (reused for password resets, etc.)
-async function sendEmail({ to, subject, text }) {
-  try {
-    const transporter = await getTransporter();
-    const info = await transporter.sendMail({
-      from: process.env.SMTP_FROM || '"Smart Booking System" <no-reply@smartbooking.local>',
-      to,
-      subject,
-      text,
+// Low-level dispatcher: Brevo HTTPS (Render-safe) -> SMTP (local) -> Ethereal
+async function dispatchEmail({ to, subject, text }) {
+  if (process.env.BREVO_API_KEY) {
+    const senderEmail = process.env.BREVO_SENDER_EMAIL || process.env.SMTP_USER;
+    if (!senderEmail) {
+      throw new Error("BREVO_SENDER_EMAIL is required when BREVO_API_KEY is set");
+    }
+
+    const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        accept: "application/json",
+        "content-type": "application/json",
+        "api-key": process.env.BREVO_API_KEY,
+      },
+      body: JSON.stringify({
+        sender: { name: "Smart Booking System", email: senderEmail },
+        to: [{ email: to }],
+        subject,
+        textContent: text,
+      }),
     });
 
-    const previewUrl = nodemailer.getTestMessageUrl(info);
-    if (previewUrl) {
-      console.log(`Email preview for ${to}: ${previewUrl}`);
+    if (!res.ok) {
+      const errBody = await res.text();
+      throw new Error(`Brevo API error (${res.status}): ${errBody}`);
     }
+
+    return { previewUrl: null };
+  }
+
+  const transporter = await getTransporter();
+  const info = await transporter.sendMail({
+    from: process.env.SMTP_FROM || '"Smart Booking System" <no-reply@smartbooking.local>',
+    to,
+    subject,
+    text,
+  });
+
+  const previewUrl = nodemailer.getTestMessageUrl(info);
+  if (previewUrl) {
+    console.log(`Email preview for ${to}: ${previewUrl}`);
+  }
+  return { previewUrl };
+}
+
+// Generic email sender (password reset, etc.)
+async function sendEmail({ to, subject, text }) {
+  try {
+    const { previewUrl } = await dispatchEmail({ to, subject, text });
     return { sent: true, previewUrl };
   } catch (err) {
     console.error(`Failed to send email to ${to}:`, err.message);
@@ -62,9 +95,7 @@ async function sendEmail({ to, subject, text }) {
   }
 }
 
-
-
-// Failure-safe: logs notification in DB and NEVER throws (booking stays confirmed!)
+// Booking notification sender (audits in PostgreSQL notifications table)
 async function sendBookingEmail({ bookingId, to, subject, text }) {
   const notification = await prisma.notification.create({
     data: {
@@ -77,23 +108,12 @@ async function sendBookingEmail({ bookingId, to, subject, text }) {
   });
 
   try {
-    const transporter = await getTransporter();
-    const info = await transporter.sendMail({
-      from: process.env.SMTP_FROM || '"Smart Booking System" <no-reply@smartbooking.local>',
-      to,
-      subject,
-      text,
-    });
+    await dispatchEmail({ to, subject, text });
 
     await prisma.notification.update({
       where: { id: notification.id },
       data: { status: "SENT", sentAt: new Date() },
     });
-
-    const previewUrl = nodemailer.getTestMessageUrl(info);
-    if (previewUrl) {
-      console.log(`Email preview for ${to}: ${previewUrl}`);
-    }
   } catch (err) {
     console.error(`Failed to send email to ${to}:`, err.message);
 
