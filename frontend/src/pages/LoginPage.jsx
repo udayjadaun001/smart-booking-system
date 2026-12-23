@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import PasswordInput from "../components/PasswordInput";
 
@@ -13,15 +13,20 @@ function getHomePath(role) {
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  
 
-  const [email, setEmail] = useState("");
+
+   const [email, setEmail] = useState(location.state?.email || "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const [success, setSuccess] = useState(location.state?.successMessage || "");
+  const [submitting, setSubmitting] = useState(false);;
 
-  async function handleSubmit(e) {
+    async function handleSubmit(e) {
     e.preventDefault();
     setError("");
+    setSuccess("");
     setSubmitting(true);
 
     try {
@@ -39,6 +44,19 @@ export default function LoginPage() {
       <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
         <h1 className="text-2xl font-bold text-slate-900">Welcome back</h1>
         <p className="text-sm text-slate-500 mt-1">Sign in to manage your bookings</p>
+                {success && (
+          <div className="mt-4 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-700 flex items-center justify-between gap-2">
+            <span> {success}</span>
+            <button
+              type="button"
+              onClick={() => setSuccess("")}
+              className="text-emerald-600 hover:text-emerald-900 font-bold cursor-pointer"
+              aria-label="Dismiss notification"
+            >
+              ×
+            </button>
+          </div>
+        )}
 
         {error && (
           <div className="mt-4 p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">

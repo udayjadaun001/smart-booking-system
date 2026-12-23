@@ -16,14 +16,19 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  async function handleSubmit(e) {
+   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
     setSubmitting(true);
 
     try {
       await register(form);
-      navigate("/login");
+      navigate("/login", {
+        state: {
+          successMessage: "Account created successfully! Please sign in to continue.",
+          email: form.email,
+        },
+      });
     } catch (err) {
       setError(err.message);
     } finally {
