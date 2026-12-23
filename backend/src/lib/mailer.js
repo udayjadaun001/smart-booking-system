@@ -40,6 +40,30 @@ async function getTransporter() {
   return cachedTransporter;
 }
 
+// Generic email sender (reused for password resets, etc.)
+async function sendEmail({ to, subject, text }) {
+  try {
+    const transporter = await getTransporter();
+    const info = await transporter.sendMail({
+      from: process.env.SMTP_FROM || '"Smart Booking System" <no-reply@smartbooking.local>',
+      to,
+      subject,
+      text,
+    });
+
+    const previewUrl = nodemailer.getTestMessageUrl(info);
+    if (previewUrl) {
+      console.log(`Email preview for ${to}: ${previewUrl}`);
+    }
+    return { sent: true, previewUrl };
+  } catch (err) {
+    console.error(`Failed to send email to ${to}:`, err.message);
+    return { sent: false, error: err.message };
+  }
+}
+
+
+
 // Failure-safe: logs notification in DB and NEVER throws (booking stays confirmed!)
 async function sendBookingEmail({ bookingId, to, subject, text }) {
   const notification = await prisma.notification.create({
@@ -80,4 +104,4 @@ async function sendBookingEmail({ bookingId, to, subject, text }) {
   }
 }
 
-module.exports = { sendBookingEmail };
+module.exports = { sendBookingEmail, sendEmail };

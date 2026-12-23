@@ -10,6 +10,8 @@ import AdminPage from "./pages/AdminPage";
 import ChangePasswordPage from "./pages/ChangePasswordPage";
 import { useState } from "react";
 import SplashScreen from "./components/SplashScreen";
+import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
 
 function HomeRouter() {
   const { user, loading } = useAuth();
@@ -65,6 +67,8 @@ export default function App() {
           </ProtectedRoute>
             }
           />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+<Route path="/reset-password" element={<ResetPasswordPage />} />
       </Routes>
     </div>
   );

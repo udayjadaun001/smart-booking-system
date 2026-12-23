@@ -7,6 +7,8 @@ const { authenticate } = require("../middleware/auth");
 const router = express.Router();
 
 const ALLOWED_SIGNUP_ROLES = ["CUSTOMER", "PROVIDER"];
+const crypto = require("crypto");
+const { sendEmail } = require("../lib/mailer");
 
 // POST /auth/register
 router.post("/register", async (req, res) => {
@@ -219,5 +221,105 @@ router.patch("/change-password", authenticate, async (req, res) => {
   }
 });
 
+// POST /auth/forgot-password (Public)
+router.post("/forgot-password", async (req, res) => {
+  try {
+    const { email } = req.body || {};
+
+    if (typeof email !== "string" || !email.trim()) {
+      return res.status(400).json({ message: "Email is required" });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const genericMessage =
+      "If an account with that email exists, a password reset link has been sent.";
+
+    const user = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+    });
+
+    if (!user) {
+      // Anti-enumeration: don't reveal whether email exists
+      return res.json({ message: genericMessage });
+    }
+
+    const rawToken = crypto.randomBytes(32).toString("hex");
+    const resetTokenHash = crypto
+      .createHash("sha256")
+      .update(rawToken)
+      .digest("hex");
+    const resetTokenExpiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 min
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { resetTokenHash, resetTokenExpiresAt },
+    });
+
+    const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
+    const resetLink = `${frontendUrl}/reset-password?token=${rawToken}`;
+
+    await sendEmail({
+      to: user.email,
+      subject: "Reset your SmartBook password",
+      text: `Hi ${user.name},\n\nClick the link below to reset your SmartBook password (valid for 15 minutes):\n\n${resetLink}\n\nIf you didn't request this, you can safely ignore this email.`,
+    });
+
+    res.json({ message: genericMessage });
+  } catch (err) {
+    console.error("Forgot password error:", err);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+// POST /auth/reset-password (Public — token required)
+router.post("/reset-password", async (req, res) => {
+  try {
+    const { token, newPassword } = req.body || {};
+
+    if (typeof token !== "string" || !token.trim() || typeof newPassword !== "string") {
+      return res.status(400).json({ message: "Token and new password are required" });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({
+        message: "New password must be at least 6 characters",
+      });
+    }
+
+    const resetTokenHash = crypto
+      .createHash("sha256")
+      .update(token.trim())
+      .digest("hex");
+
+    const user = await prisma.user.findFirst({
+      where: {
+        resetTokenHash,
+        resetTokenExpiresAt: { gt: new Date() },
+      },
+    });
+
+    if (!user) {
+      return res.status(400).json({
+        message: "Reset link is invalid or has expired",
+      });
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        passwordHash,
+        resetTokenHash: null,
+        resetTokenExpiresAt: null,
+      },
+    });
+
+    res.json({ message: "Password reset successfully! Please sign in." });
+  } catch (err) {
+    console.error("Reset password error:", err);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
 
 module.exports = router;
