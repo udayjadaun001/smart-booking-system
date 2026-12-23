@@ -8,6 +8,8 @@ import CustomerPage from "./pages/CustomerPage";
 import ProviderPage from "./pages/ProviderPage";
 import AdminPage from "./pages/AdminPage";
 import ChangePasswordPage from "./pages/ChangePasswordPage";
+import { useState } from "react";
+import SplashScreen from "./components/SplashScreen";
 
 function HomeRouter() {
   const { user, loading } = useAuth();
@@ -25,8 +27,10 @@ function HomeRouter() {
 }
 
 export default function App() {
+   const [showSplash, setShowSplash] = useState(true);
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
+      {showSplash && <SplashScreen onDone={() => setShowSplash(false)} />}
       <Navbar />
       <Routes>
         <Route path="/" element={<HomeRouter />} />
