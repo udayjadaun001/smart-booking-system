@@ -28,6 +28,9 @@ function HomeRouter() {
 
 export default function App() {
    const [showSplash, setShowSplash] = useState(true);
+   if (showSplash) {
+    return <SplashScreen onDone={() => setShowSplash(false)} />;
+  }
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       {showSplash && <SplashScreen onDone={() => setShowSplash(false)} />}

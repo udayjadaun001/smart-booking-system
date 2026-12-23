@@ -15,9 +15,9 @@ export default function SplashScreen({ onDone }) {
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-br from-white via-indigo-50/70 to-slate-100 transition-opacity duration-500 ${
-        fading ? "opacity-0 pointer-events-none" : "opacity-100"
-      }`}
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-br from-white via-indigo-50 to-slate-100 transition-opacity duration-500 ${
+  fading ? "opacity-0 pointer-events-none" : "opacity-100"
+}`}
     >
       {/* Animated SmartBook Logo */}
       <div className="animate-sb-pop shadow-xl shadow-indigo-200/80 rounded-2xl">
