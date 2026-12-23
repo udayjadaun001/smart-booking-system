@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 const ROLE_COLORS = {
@@ -10,6 +10,10 @@ const ROLE_COLORS = {
 export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const isRegister = location.pathname === "/register";
+  const isLogin = !isRegister;
 
   function handleLogout() {
     logout();
@@ -53,10 +57,10 @@ export default function Navbar() {
             </div>
 
             <Link
-             to="/change-password"
-             className="text-sm font-medium text-slate-700 hover:text-indigo-600"
+              to="/change-password"
+              className="text-sm font-medium text-slate-700 hover:text-indigo-600"
             >
-            Password
+              Password
             </Link>
 
             <button
@@ -67,13 +71,24 @@ export default function Navbar() {
             </button>
           </nav>
         ) : (
-          <nav className="flex items-center gap-3">
-            <Link to="/login" className="text-sm font-medium text-slate-700 hover:text-indigo-600">
+          <nav className="flex items-center gap-2">
+            <Link
+              to="/login"
+              className={`text-sm font-medium px-4 py-1.5 rounded-lg transition-all duration-200 ${
+                isLogin
+                  ? "bg-indigo-600 text-white shadow-sm"
+                  : "text-slate-700 hover:text-indigo-600 hover:bg-slate-100"
+              }`}
+            >
               Login
             </Link>
             <Link
               to="/register"
-              className="text-sm font-medium bg-indigo-600 text-white px-4 py-1.5 rounded-lg hover:bg-indigo-700 transition"
+              className={`text-sm font-medium px-4 py-1.5 rounded-lg transition-all duration-200 ${
+                isRegister
+                  ? "bg-indigo-600 text-white shadow-sm"
+                  : "text-slate-700 hover:text-indigo-600 hover:bg-slate-100"
+              }`}
             >
               Sign Up
             </Link>
