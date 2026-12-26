@@ -12,7 +12,7 @@ A full-stack appointment booking and scheduling platform built with **React, Tai
 - **Live API:** https://smart-booking-system-wa4t.onrender.com
 - **Repository:** https://github.com/udayjadaun001/smart-booking-system
 
-> **Note:** The backend runs on Render's free tier, so the very first request after inactivity may take ~30 seconds to wake up.
+> **Availability:** Monitored via **UptimeRobot** (10-minute health pings to `/`) to keep the Render free-tier service warm and ensure the `node-cron` reminder job runs continuously.
 
 ---
 
@@ -160,6 +160,7 @@ Smart-Booking-System/
 - **Frontend:** Vercel (Vite build with `vercel.json` SPA rewrites)
 - **Cloud Email:** Brevo HTTPS API (`BREVO_API_KEY`, `BREVO_SENDER_EMAIL`)
 - **Environment Variables:** `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `SMTP_*` (optional local fallback), `REMINDER_HOURS_BEFORE`, `REMINDER_MIN_AGE_MINUTES`, and `VITE_API_URL` (frontend)
+- **Uptime & Keep-Alive:** UptimeRobot (10-minute HTTP ping on `/`)
 
 ---
 
